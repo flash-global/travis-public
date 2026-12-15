@@ -1,5 +1,8 @@
+language: ruby
+
 before_script:
-  - gem install travis --no-rdoc --no-ri
+  - gem install --no-document travis
+  - echo "y" | travis --version
 
 script:
   - if find . -name "*.yml" -exec travis lint -i --skip-completion-check -q {} \; | grep -v "Hooray"; then exit 1; fi
