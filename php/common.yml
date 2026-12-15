@@ -7,7 +7,14 @@ cache:
   directories:
     - $HOME/.composer/cache/files
 
+# A job that asks for php_install_version (see php/setup.yml) fails here if it
+# does not really run that PHP version. Nothing happens for the other jobs.
 before_script:
+  - |
+    if [[ -n "$php_install_version" ]]; then
+      echo "Expecting PHP $php_install_version, running PHP $(php -r 'echo PHP_VERSION;') on $(lsb_release -ds 2>/dev/null)"
+      [[ "$(php -r 'echo PHP_MAJOR_VERSION, ".", PHP_MINOR_VERSION;')" == "$php_install_version" ]]
+    fi
   - composer install --no-interaction --dev --no-scripts --optimize-autoloader
 
 before_deploy:

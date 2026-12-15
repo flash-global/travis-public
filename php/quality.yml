@@ -21,20 +21,27 @@
 #     - source: flash-global/travis-public:php/quality.yml@master
 #       mode: deep_merge_append
 script:
-  - if [[ -f "phpunit.xml" || -f "phpunit.dist.xml" || -f "phpunit.xml.dist" ]]; then
-      XDEBUG_MODE=coverage vendor/bin/phpunit;
+  - |
+    if [[ -f "phpunit.xml" || -f "phpunit.dist.xml" || -f "phpunit.xml.dist" ]]; then
+      echo "quality.yml - PHPUnit runs on PHP $(php -r 'echo PHP_VERSION;')"
+      XDEBUG_MODE=coverage vendor/bin/phpunit
     else
-      echo "0";
-    fi;
-  - if [[ -f "phpstan.neon" || -f "phpstan.neon.dist" || -f "phpstan.dist.neon" ]]; then
-      vendor/bin/phpstan analyse --no-progress --memory-limit=-1;
+      echo "quality.yml - PHPUnit skipped, no phpunit.xml(.dist)"
+    fi
+  - |
+    if [[ -f "phpstan.neon" || -f "phpstan.neon.dist" || -f "phpstan.dist.neon" ]]; then
+      echo "quality.yml - PHPStan runs on PHP $(php -r 'echo PHP_VERSION;')"
+      vendor/bin/phpstan analyse --no-progress --memory-limit=-1
     else
-      echo "0";
-    fi;
-  - if [[ -f "phpcompat.xml" ]]; then
-      vendor/bin/phpcs -s --standard=phpcompat.xml;
+      echo "quality.yml - PHPStan skipped, no phpstan.neon(.dist)"
+    fi
+  - |
+    if [[ -f "phpcompat.xml" ]]; then
+      echo "quality.yml - PHPCompatibility runs on PHP $(php -r 'echo PHP_VERSION;')"
+      vendor/bin/phpcs -s --standard=phpcompat.xml
     elif [[ -f "phpcompat.xml.dist" ]]; then
-      vendor/bin/phpcs -s --standard=phpcompat.xml.dist;
+      echo "quality.yml - PHPCompatibility runs on PHP $(php -r 'echo PHP_VERSION;')"
+      vendor/bin/phpcs -s --standard=phpcompat.xml.dist
     else
-      echo "0";
-    fi;
+      echo "quality.yml - PHPCompatibility skipped, no phpcompat.xml(.dist)"
+    fi
