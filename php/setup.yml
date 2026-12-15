@@ -25,8 +25,11 @@
 # its job by the included one instead of adding it. The day Travis ships the
 # version, drop the included job and list the version under `php:`.
 #
-# The version is installed from ppa:ondrej/php (Ubuntu 22.04 and 24.04 only)
-# and registered in phpenv, so `php`, `composer` and vendor/bin/* all use it.
+# The version is installed from packages.sury.org (the former ppa:ondrej/php,
+# Ubuntu 22.04 and 24.04 only) and registered in phpenv, so `php`, `composer`
+# and vendor/bin/* all use it. COMPOSER_HOME is set to ~/.composer, where the
+# shared config keeps Composer's cache and credentials: the noble image uses
+# ~/.config/composer otherwise.
 # php/common.yml then fails the job if it does not really run that version.
 # Nothing happens when php_install_version is empty or is already the running
 # version, so this file is harmless for every other job.
@@ -40,15 +43,22 @@ before_install:
         >&2 echo "php_install_version must look like 8.6 and php_install_extensions like 'mbstring xml'. The build exited here."
         false
       else
-        echo "PHP $php_install_version is not provided by Travis, installing it from ppa:ondrej/php"
+        echo "PHP $php_install_version is not provided by Travis, installing it from packages.sury.org"
         php_install_prefix="$HOME/.phpenv/versions/$php_install_version"
         php_install_composer="$(phpenv which composer 2>/dev/null)"
         php_install_packages="php$php_install_version-cli"
         for php_install_extension in ${php_install_extensions:-bcmath curl gd intl mbstring mysql pgsql soap sqlite3 xml zip}; do
           php_install_packages="$php_install_packages php$php_install_version-$php_install_extension"
         done
-        sudo LC_ALL=C.UTF-8 add-apt-repository -y ppa:ondrej/php &&
-        { sudo apt-get update -qq || echo "apt-get update reported errors, trying to go on"; } &&
+        { { curl -sSLf -o /tmp/debsuryorg-archive-keyring.deb https://packages.sury.org/debsuryorg-archive-keyring.deb &&
+            sudo dpkg -i /tmp/debsuryorg-archive-keyring.deb &&
+            printf 'Types: deb\nURIs: https://packages.sury.org/php/\nSuites: %s\nComponents: main\nSigned-By: /usr/share/keyrings/debsuryorg-archive-keyring.gpg\n' "$(lsb_release -sc)" | sudo tee /etc/apt/sources.list.d/php.sources > /dev/null &&
+            { sudo apt-get update -qq || echo "apt-get update reported errors, trying to go on"; } &&
+            apt-cache show "php$php_install_version-cli" > /dev/null 2>&1; } ||
+          { echo "PHP $php_install_version not found through packages.sury.org, falling back to the frozen ppa:ondrej/php";
+            sudo rm -f /etc/apt/sources.list.d/php.sources;
+            sudo LC_ALL=C.UTF-8 add-apt-repository -y ppa:ondrej/php &&
+            { sudo apt-get update -qq || echo "apt-get update reported errors, trying to go on"; }; }; } &&
         sudo apt-get install -y -qq --no-install-recommends $php_install_packages &&
         { sudo apt-get install -y -qq --no-install-recommends "php$php_install_version-xdebug" ||
           sudo apt-get install -y -qq --no-install-recommends "php$php_install_version-pcov" ||
@@ -57,6 +67,7 @@ before_install:
         ln -sf "/usr/bin/php$php_install_version" "$php_install_prefix/bin/php" &&
         { [[ -z "$php_install_composer" ]] || ln -sf "$php_install_composer" "$php_install_prefix/bin/composer"; } &&
         export PHP_INI_SCAN_DIR=":$php_install_prefix/etc/conf.d" &&
+        mkdir -p "$HOME/.composer" && export COMPOSER_HOME="$HOME/.composer" &&
         phpenv global "$php_install_version" &&
         phpenv rehash &&
         php --version &&

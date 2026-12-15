@@ -1,8 +1,34 @@
 language: ruby
 
-before_script:
-  - gem install --no-document travis
-  - echo "y" | travis --version
+jobs:
+  include:
+    - name: Lint
+      before_script:
+        - gem install --no-document travis
+        - echo "y" | travis --version
+      script:
+        - if find . -name "*.yml" -exec travis lint -i --skip-completion-check -q {} \; | grep -v "Hooray"; then exit 1; fi
 
-script:
-  - if find . -name "*.yml" -exec travis lint -i --skip-completion-check -q {} \; | grep -v "Hooray"; then exit 1; fi
+    # Runs the real steps of php/setup.yml and php/common.yml on a Travis VM,
+    # the way a project asking for PHP 8.6 gets them.
+    - name: PHP 8.6 install (php/setup.yml)
+      language: php
+      php: 8.5
+      dist: noble
+      env: php_install_version=8.6
+      before_install:
+        - ruby -ryaml -e 'puts YAML.load_file("php/setup.yml")["before_install"]' > /tmp/php_setup.sh
+        - source /tmp/php_setup.sh
+      before_script:
+        - ruby -ryaml -e 'puts YAML.load_file("php/common.yml")["before_script"].first' > /tmp/php_guard.sh
+        - source /tmp/php_guard.sh
+      script:
+        - php --version
+        - |
+          php -r 'exit(PHP_MAJOR_VERSION === 8 && PHP_MINOR_VERSION === 6 ? 0 : 1);'
+        - |
+          php -r 'foreach (["bcmath", "curl", "dom", "gd", "intl", "mbstring", "pdo_mysql", "pdo_pgsql", "pdo_sqlite", "soap", "zip"] as $e) { if (!extension_loaded($e)) { fwrite(STDERR, "missing extension $e\n"); exit(1); } }'
+        - |
+          php -r 'echo "coverage driver ", extension_loaded("xdebug") ? "xdebug" : (extension_loaded("pcov") ? "pcov" : "none"), "\n";'
+        - composer --version
+        - composer config --global home
