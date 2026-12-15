@@ -1,21 +1,33 @@
 # Installs a PHP version that Travis does not provide yet (PHP 8.6 today).
 #
 # Travis stops a job whose `php:` version has no pre-built archive before any
-# of our steps runs, so such a version cannot be listed under `php:`. Declare
-# the job with a version Travis knows and ask for the real one with the
-# `php_install_version` variable:
+# of our steps runs, so such a version cannot be listed under `php:` yet. The
+# project declares the job itself, with a version Travis knows as a starting
+# point and the real one in the `php_install_version` variable:
 #
+#   language: php
+#   php:
+#     - 8.3
+#     - 8.5
 #   jobs:
 #     include:
 #       - name: PHP 8.6
-#         php: "8.5"
+#         php: 8.5
 #         dist: noble
 #         env: php_install_version=8.6
+#   import:
+#     - source: flash-global/travis-public:common.yml@master
+#       mode: deep_merge_append
+#     - source: flash-global/travis-public:php/common.yml@master
+#       mode: deep_merge_append
 #
-# php/php-8.6.yml holds exactly that job: import it instead of copying it.
+# Keep at least two versions under `php:`: with a single one, Travis replaces
+# its job by the included one instead of adding it. The day Travis ships the
+# version, drop the included job and list the version under `php:`.
 #
 # The version is installed from ppa:ondrej/php (Ubuntu 22.04 and 24.04 only)
 # and registered in phpenv, so `php`, `composer` and vendor/bin/* all use it.
+# php/common.yml then fails the job if it does not really run that version.
 # Nothing happens when php_install_version is empty or is already the running
 # version, so this file is harmless for every other job.
 #
