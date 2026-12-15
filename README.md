@@ -42,3 +42,37 @@ import:
 ## Common import file
 
 Check directly the file for more information of the usage.
+
+## PHP: quality steps and PHP 8.6
+
+`php/common.yml` installs the dependencies and imports `php/default_tests.yml`
+(Codeception if `codeception.yml` exists, phpcs if `phpcs.xml` exists, `php -l`).
+Two more files can be imported, each one is optional:
+
+- `php/quality.yml` runs PHPUnit, PHPStan and PHPCompatibility, each one only
+  if the project has its config file (`phpunit.xml(.dist)`, `phpstan.neon(.dist)`,
+  `phpcompat.xml(.dist)`).
+- `php/php-8.6.yml` adds a PHP 8.6 job. Travis has no PHP 8.6 archive yet, so
+  the job starts on PHP 8.5 and `php/setup.yml` (imported by `php/common.yml`)
+  installs PHP 8.6 from `ppa:ondrej/php` before the dependencies are installed.
+
+```
+language: php
+
+php:
+  - 8.3
+  - 8.5
+
+import:
+  - source: flash-global/travis-public:common.yml@master
+    mode: deep_merge_append
+  - source: flash-global/travis-public:php/common.yml@master
+    mode: deep_merge_append
+  - source: flash-global/travis-public:php/quality.yml@master
+    mode: deep_merge_append
+  - source: flash-global/travis-public:php/php-8.6.yml@master
+    mode: deep_merge_append
+```
+
+List at least two versions under `php:`: with a single one, Travis replaces
+its job by the PHP 8.6 job instead of adding it.

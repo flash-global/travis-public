@@ -1,0 +1,53 @@
+# Installs a PHP version that Travis does not provide yet (PHP 8.6 today).
+#
+# Travis stops a job whose `php:` version has no pre-built archive before any
+# of our steps runs, so such a version cannot be listed under `php:`. Declare
+# the job with a version Travis knows and ask for the real one with the
+# `php_install_version` variable:
+#
+#   jobs:
+#     include:
+#       - name: PHP 8.6
+#         php: "8.5"
+#         dist: noble
+#         env: php_install_version=8.6
+#
+# php/php-8.6.yml holds exactly that job: import it instead of copying it.
+#
+# The version is installed from ppa:ondrej/php (Ubuntu 22.04 and 24.04 only)
+# and registered in phpenv, so `php`, `composer` and vendor/bin/* all use it.
+# Nothing happens when php_install_version is empty or is already the running
+# version, so this file is harmless for every other job.
+#
+# Optional: php_install_extensions="mbstring xml ..." replaces the default
+# list of extension packages (php<version>-<name>).
+before_install:
+  - |
+    if [[ -n "$php_install_version" ]] && [[ "$(php -r 'echo PHP_MAJOR_VERSION, ".", PHP_MINOR_VERSION;')" != "$php_install_version" ]]; then
+      if [[ ! "$php_install_version" =~ ^[0-9]+\.[0-9]+$ ]] || [[ ! "${php_install_extensions:-x}" =~ ^[a-z0-9\ -]+$ ]]; then
+        >&2 echo "php_install_version must look like 8.6 and php_install_extensions like 'mbstring xml'. The build exited here."
+        false
+      else
+        echo "PHP $php_install_version is not provided by Travis, installing it from ppa:ondrej/php"
+        php_install_prefix="$HOME/.phpenv/versions/$php_install_version"
+        php_install_composer="$(phpenv which composer 2>/dev/null)"
+        php_install_packages="php$php_install_version-cli"
+        for php_install_extension in ${php_install_extensions:-bcmath curl gd intl mbstring mysql pgsql soap sqlite3 xml zip}; do
+          php_install_packages="$php_install_packages php$php_install_version-$php_install_extension"
+        done
+        sudo LC_ALL=C.UTF-8 add-apt-repository -y ppa:ondrej/php &&
+        { sudo apt-get update -qq || echo "apt-get update reported errors, trying to go on"; } &&
+        sudo apt-get install -y -qq --no-install-recommends $php_install_packages &&
+        { sudo apt-get install -y -qq --no-install-recommends "php$php_install_version-xdebug" ||
+          sudo apt-get install -y -qq --no-install-recommends "php$php_install_version-pcov" ||
+          echo "No coverage driver is packaged for PHP $php_install_version yet, coverage will not be collected"; } &&
+        mkdir -p "$php_install_prefix/bin" "$php_install_prefix/etc/conf.d" &&
+        ln -sf "/usr/bin/php$php_install_version" "$php_install_prefix/bin/php" &&
+        { [[ -z "$php_install_composer" ]] || ln -sf "$php_install_composer" "$php_install_prefix/bin/composer"; } &&
+        export PHP_INI_SCAN_DIR=":$php_install_prefix/etc/conf.d" &&
+        phpenv global "$php_install_version" &&
+        phpenv rehash &&
+        php --version &&
+        [[ "$(php -r 'echo PHP_MAJOR_VERSION, ".", PHP_MINOR_VERSION;')" == "$php_install_version" ]]
+      fi
+    fi

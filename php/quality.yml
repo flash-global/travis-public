@@ -1,0 +1,40 @@
+# Opt-in quality steps for PHP projects, on top of php/default_tests.yml.
+# Import this file and each tool runs only if the project is configured for it:
+#
+#   PHPUnit           phpunit.xml, phpunit.dist.xml or phpunit.xml.dist
+#   PHPStan           phpstan.neon, phpstan.neon.dist or phpstan.dist.neon
+#                     (the file must define `paths`)
+#   PHPCompatibility  phpcompat.xml or phpcompat.xml.dist, a PHP_CodeSniffer
+#                     ruleset that references PHPCompatibility and defines
+#                     its <file> entries and its testVersion
+#
+# The tools come from the project's own composer.json (vendor/bin). For
+# PHPCompatibility, allow dealerdirect/phpcodesniffer-composer-installer in
+# `config.allow-plugins` so that `composer install` registers the standard.
+#
+# Codeception and phpcs.xml keep running from php/default_tests.yml: a project
+# may use both files.
+#
+#   import:
+#     - source: flash-global/travis-public:php/common.yml@master
+#       mode: deep_merge_append
+#     - source: flash-global/travis-public:php/quality.yml@master
+#       mode: deep_merge_append
+script:
+  - if [[ -f "phpunit.xml" || -f "phpunit.dist.xml" || -f "phpunit.xml.dist" ]]; then
+      XDEBUG_MODE=coverage vendor/bin/phpunit;
+    else
+      echo "0";
+    fi;
+  - if [[ -f "phpstan.neon" || -f "phpstan.neon.dist" || -f "phpstan.dist.neon" ]]; then
+      vendor/bin/phpstan analyse --no-progress --memory-limit=-1;
+    else
+      echo "0";
+    fi;
+  - if [[ -f "phpcompat.xml" ]]; then
+      vendor/bin/phpcs -s --standard=phpcompat.xml;
+    elif [[ -f "phpcompat.xml.dist" ]]; then
+      vendor/bin/phpcs -s --standard=phpcompat.xml.dist;
+    else
+      echo "0";
+    fi;

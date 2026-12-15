@@ -1,0 +1,29 @@
+# Adds a PHP 8.6 job to the build.
+#
+# Travis has no PHP 8.6 archive yet, so the job starts on PHP 8.5 and
+# php/setup.yml (imported by php/common.yml) installs PHP 8.6 before
+# `composer install`. Keep the other versions under `php:` as usual:
+#
+#   language: php
+#   php:
+#     - 7.4
+#     - 8.3
+#   import:
+#     - source: flash-global/travis-public:common.yml@master
+#       mode: deep_merge_append
+#     - source: flash-global/travis-public:php/common.yml@master
+#       mode: deep_merge_append
+#     - source: flash-global/travis-public:php/php-8.6.yml@master
+#       mode: deep_merge_append
+#
+# Travis drops the job of `php:` when it is the only one and a job is added
+# here, so list at least two versions under `php:` (or you only get PHP 8.6).
+#
+# The day Travis ships PHP 8.6, this file becomes `php: "8.6"` without `env`
+# and nothing changes for the projects importing it.
+jobs:
+  include:
+    - name: PHP 8.6
+      php: "8.5"
+      dist: noble
+      env: php_install_version=8.6
