@@ -43,9 +43,10 @@ jobs:
         - |
           php -r '$v = curl_version(); echo "curl ", $v["version"], " ", $v["ssl_version"], "\n";'
         - composer --version
-        - composer show --all psr/log > /dev/null && echo "Composer downloads work before the workaround" || echo "Composer downloads are broken before the workaround"
+        - mkdir /tmp/before /tmp/after
+        - (cd /tmp/before && composer require --no-interaction psr/log > /tmp/before.log 2>&1) && echo "Composer installs a package before the workaround" || { echo "Composer cannot install a package before the workaround"; tail -n 8 /tmp/before.log; }
         - ruby -ryaml -e 'puts YAML.load_file("php/composer.yml")["before_install"]' > /tmp/php_composer.sh
         - source /tmp/php_composer.sh
       script:
         - composer --version
-        - composer show --all psr/log
+        - cd /tmp/after && composer require --no-interaction psr/log
