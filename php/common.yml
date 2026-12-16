@@ -1,6 +1,6 @@
 import:
-  - flash-global/travis-public:php/default_tests.yml@master
-  # Local import: taken from the same commit as this file.
+  # Local imports: taken from the same commit as this file.
+  - php/default_tests.yml
   - php/composer.yml
 
 cache:

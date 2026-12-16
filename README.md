@@ -43,14 +43,17 @@ import:
 
 Check directly the file for more information of the usage.
 
-## PHP: quality steps
+## PHP: PHPCompatibility
 
-`php/common.yml` installs the dependencies and imports `php/default_tests.yml`
-(Codeception if `codeception.yml` exists, phpcs if `phpcs.xml` exists, `php -l`).
+`php/common.yml` installs the dependencies and imports `php/default_tests.yml`:
+Codeception if `codeception.yml` exists, phpcs if `phpcs.xml` exists,
+PHPCompatibility if `phpcompat.xml` or `phpcompat.xml.dist` exists, then `php -l`.
 
-`php/quality.yml` is an optional import. It runs PHPUnit, PHPStan and
-PHPCompatibility, each one only if the project has its config file
-(`phpunit.xml(.dist)`, `phpstan.neon(.dist)`, `phpcompat.xml(.dist)`).
+`phpcompat.xml(.dist)` is a PHP_CodeSniffer ruleset that references
+PHPCompatibility and defines its `<file>` entries and its `testVersion`. The
+project requires `squizlabs/php_codesniffer` and `phpcompatibility/php-compatibility`
+itself, and allows `dealerdirect/phpcodesniffer-composer-installer` in
+`config.allow-plugins`.
 
 PHP versions are declared by the project:
 
@@ -65,7 +68,5 @@ import:
   - source: flash-global/travis-public:common.yml@master
     mode: deep_merge_append
   - source: flash-global/travis-public:php/common.yml@master
-    mode: deep_merge_append
-  - source: flash-global/travis-public:php/quality.yml@master
     mode: deep_merge_append
 ```
