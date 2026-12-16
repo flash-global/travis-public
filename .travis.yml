@@ -32,3 +32,20 @@ jobs:
           php -r 'echo "coverage driver ", extension_loaded("xdebug") ? "xdebug" : (extension_loaded("pcov") ? "pcov" : "none"), "\n";'
         - composer --version
         - composer config --global home
+
+    # Reproduces the Composer 2.11 + GnuTLS curl failure of the jammy image,
+    # then checks that php/composer.yml repairs it.
+    - name: Composer on jammy (php/composer.yml)
+      language: php
+      php: 8.3
+      dist: jammy
+      before_install:
+        - |
+          php -r '$v = curl_version(); echo "curl ", $v["version"], " ", $v["ssl_version"], "\n";'
+        - composer --version
+        - composer show --all psr/log > /dev/null && echo "Composer downloads work before the workaround" || echo "Composer downloads are broken before the workaround"
+        - ruby -ryaml -e 'puts YAML.load_file("php/composer.yml")["before_install"]' > /tmp/php_composer.sh
+        - source /tmp/php_composer.sh
+      script:
+        - composer --version
+        - composer show --all psr/log
