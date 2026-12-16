@@ -10,7 +10,9 @@ jobs:
         - if find . -name "*.yml" -exec travis lint -i --skip-completion-check -q {} \; | grep -v "Hooray"; then exit 1; fi
 
     # Reproduces the Composer 2.11 + GnuTLS curl failure of the jammy image,
-    # then checks that php/composer.yml repairs it.
+    # then checks that php/composer.yml repairs it. The jobs below run the
+    # steps of php/composer.yml as a project gets them, with the script taken
+    # from the branch being built.
     - name: Composer on jammy (php/composer.yml)
       language: php
       php: 8.3
@@ -21,6 +23,7 @@ jobs:
         - composer --version
         - mkdir /tmp/before /tmp/after
         - (cd /tmp/before && composer require --no-interaction psr/log > /tmp/before.log 2>&1) && echo "Composer installs a package before the workaround" || { echo "Composer cannot install a package before the workaround"; tail -n 8 /tmp/before.log; }
+        - export shared_travis_branch="${TRAVIS_PULL_REQUEST_BRANCH:-$TRAVIS_BRANCH}"
         - ruby -ryaml -e 'puts YAML.load_file("php/composer.yml")["before_install"]' > /tmp/php_composer.sh
         - source /tmp/php_composer.sh
       script:
@@ -39,6 +42,7 @@ jobs:
           php -r '$v = curl_version(); echo "PHP ", PHP_VERSION, ", curl ", $v["version"], " ", $v["ssl_version"], "\n";'
         - composer_before="$(composer --version 2>/dev/null | head -n 1)"
         - echo "Before the shared step - $composer_before, home $(composer config --global home 2>&1 | tail -n 1)"
+        - export shared_travis_branch="${TRAVIS_PULL_REQUEST_BRANCH:-$TRAVIS_BRANCH}"
         - ruby -ryaml -e 'puts YAML.load_file("php/composer.yml")["before_install"]' > /tmp/php_composer.sh
         - source /tmp/php_composer.sh
       script: &old_php_script

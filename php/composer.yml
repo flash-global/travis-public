@@ -1,22 +1,9 @@
-# Temporary workaround. Composer 2.11+ sets CURLOPT_CERTINFO on every request,
-# and a PHP whose curl is built on GnuTLS (the phpenv PHP of the Travis jammy
-# image) then fails every download with "curl error 27 ... Out of memory".
-# Travis self-updates Composer in each job, so when both conditions are met
-# Composer is replaced by 2.10.3, after its checksum is verified.
-# Every other setup is left alone: Composer 2.2 LTS on PHP 7.0/7.1, and PHP
-# builds whose curl uses OpenSSL.
+# Temporary workaround for Composer 2.11+ on the Travis focal and jammy
+# images: see php/composer_pin.sh, which does the work.
 #
-# Remove this file and its import in php/common.yml once a Composer release
-# no longer breaks on GnuTLS.
+# The script comes from a clone of this repository. A project can set
+# shared_travis_branch to test another branch than master.
 before_install:
-  - |
-    if composer --version 2>/dev/null | grep -qE 'Composer version 2\.(1[1-9]|[2-9][0-9])\.' &&
-       php -r '$v = curl_version(); exit(stripos($v["ssl_version"], "gnutls") === false ? 1 : 0);' 2>/dev/null; then
-      echo "Composer 2.11+ with a GnuTLS curl cannot download anything, replacing it by Composer 2.10.3"
-      composer_pin_target="$(phpenv which composer 2>/dev/null || command -v composer)"
-      curl -fsSL -o /tmp/composer-2.10.3.phar https://getcomposer.org/download/2.10.3/composer.phar &&
-      echo "7a2d379d5b8ffdaa028580ef26494c36d2feef4b178d3dd1473a4dbc5e17c8d6  /tmp/composer-2.10.3.phar" | sha256sum -c - &&
-      { install -m 0755 /tmp/composer-2.10.3.phar "$composer_pin_target" 2>/dev/null ||
-        sudo install -m 0755 /tmp/composer-2.10.3.phar "$composer_pin_target"; } &&
-      composer --version
-    fi
+  - rm -rf /tmp/travis-public || true
+  - git clone -q -b "${shared_travis_branch:-master}" --single-branch https://github.com/flash-global/travis-public /tmp/travis-public || echo "The shared Travis scripts could not be cloned, Composer is left as it is"
+  - if [[ -f /tmp/travis-public/php/composer_pin.sh ]]; then bash /tmp/travis-public/php/composer_pin.sh; fi
