@@ -42,3 +42,31 @@ import:
 ## Common import file
 
 Check directly the file for more information of the usage.
+
+## PHP: PHPCompatibility
+
+`php/common.yml` installs the dependencies and imports `php/default_tests.yml`:
+Codeception if `codeception.yml` exists, phpcs if `phpcs.xml` exists,
+PHPCompatibility if `phpcompat.xml` or `phpcompat.xml.dist` exists, then `php -l`.
+
+`phpcompat.xml(.dist)` is a PHP_CodeSniffer ruleset that references
+PHPCompatibility and defines its `<file>` entries and its `testVersion`. The
+project requires `squizlabs/php_codesniffer` and `phpcompatibility/php-compatibility`
+itself, and allows `dealerdirect/phpcodesniffer-composer-installer` in
+`config.allow-plugins`.
+
+PHP versions are declared by the project:
+
+```
+language: php
+
+php:
+  - 8.3
+  - 8.5
+
+import:
+  - source: flash-global/travis-public:common.yml@master
+    mode: deep_merge_append
+  - source: flash-global/travis-public:php/common.yml@master
+    mode: deep_merge_append
+```

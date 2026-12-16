@@ -9,4 +9,15 @@ script:
     else
     echo "0";
     fi;
+  # PHPCompatibility, only for a project that has a phpcompat.xml(.dist): a
+  # PHP_CodeSniffer ruleset that references PHPCompatibility and defines its
+  # <file> entries and its testVersion. The project requires phpcs and
+  # PHPCompatibility itself (and allows the dealerdirect installer plugin).
+  - if [[ -f "phpcompat.xml" ]]; then
+    vendor/bin/phpcs -s --standard=phpcompat.xml;
+    elif [[ -f "phpcompat.xml.dist" ]]; then
+    vendor/bin/phpcs -s --standard=phpcompat.xml.dist;
+    else
+    echo "0";
+    fi;
   - if find . \( -name '*.php' -o -name '*.inc' \) ! -path "./vendor/*" -print0 | xargs -0 -n 1 -P 8 php -l | grep -v "No syntax errors detected"; then exit 1; fi
