@@ -1,0 +1,9 @@
+# Temporary workaround for Composer 2.11+ on the Travis focal and jammy
+# images: see php/composer_pin.sh, which does the work.
+#
+# The script comes from a clone of this repository. A project can set
+# shared_travis_branch to test another branch than master.
+before_install:
+  - rm -rf /tmp/travis-public || true
+  - git clone -q -b "${shared_travis_branch:-master}" --single-branch https://github.com/flash-global/travis-public /tmp/travis-public || echo "The shared Travis scripts could not be cloned, Composer is left as it is"
+  - if [[ -f /tmp/travis-public/php/composer_pin.sh ]]; then bash /tmp/travis-public/php/composer_pin.sh; fi
